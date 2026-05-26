@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Progress Dashboard — EngLearn</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Baloo+2:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/css/main.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+    <style>
+      .dash-header {
+        background: var(--white);
+        border-bottom: 3px solid var(--yellow);
+        padding: 1rem 2rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+      }
+      .dash-body {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 2rem 1.5rem;
+      }
+      .filter-row {
+        display: flex;
+        gap: 0.7rem;
+        margin-bottom: 2rem;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .filter-row label {
+        font-weight: 700;
+      }
+      .filter-select {
+        padding: 0.5rem 1rem;
+        border: 2px solid #dee2e6;
+        border-radius: 50px;
+        font-family: "Nunito", sans-serif;
+        font-weight: 700;
+        outline: none;
+      }
+      .filter-select:focus {
+        border-color: var(--orange);
+      }
+      .search-input {
+        padding: 0.5rem 1rem;
+        border: 2px solid #dee2e6;
+        border-radius: 50px;
+        font-family: "Nunito", sans-serif;
+        font-weight: 700;
+        outline: none;
+        flex: 1;
+        min-width: 160px;
+      }
+      .search-input:focus {
+        border-color: var(--purple);
+      }
+      .btn-filter {
+        background: var(--orange);
+        color: var(--white);
+        border: none;
+        border-radius: 50px;
+        padding: 0.5rem 1.2rem;
+        font-family: "Nunito", sans-serif;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .btn-export {
+        background: var(--green);
+        color: var(--white);
+        border: none;
+        border-radius: 50px;
+        padding: 0.5rem 1.2rem;
+        font-family: "Nunito", sans-serif;
+        font-weight: 700;
+        cursor: pointer;
+        margin-left: auto;
+      }
+      .chart-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+      }
+      .chart-card {
+        background: var(--white);
+        border-radius: var(--card-radius);
+        padding: 1.5rem;
+        box-shadow: var(--shadow);
+      }
+      .chart-card h3 {
+        font-family: "Baloo 2", cursive;
+        font-size: 1.1rem;
+        margin-bottom: 1rem;
+        color: var(--dark);
+      }
+      .loading {
+        text-align: center;
+        padding: 3rem;
+        font-size: 1.1rem;
+        color: #888;
+      }
+      .no-data {
+        text-align: center;
+        padding: 2rem;
+        color: #aaa;
+        font-style: italic;
+      }
+      .pager {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1rem;
+      }
+      .page-btn {
+        padding: 0.4rem 0.8rem;
+        border: 2px solid #dee2e6;
+        border-radius: 8px;
+        font-family: "Nunito", sans-serif;
+        font-weight: 700;
+        cursor: pointer;
+        background: var(--white);
+        transition: all 0.2s;
+      }
+      .page-btn.active,
+      .page-btn:hover {
+        border-color: var(--orange);
+        background: #fff3cd;
+      }
+      @media (max-width: 700px) {
+        .chart-row {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dash-header">
+      <a href="index.html" class="back-link">← Back</a>
+      <span style="font-size: 1.5rem">📊</span>
+      <h1 style="font-family: &quot;Baloo 2&quot;, cursive; font-size: 1.4rem">
+        Progress Dashboard
+      </h1>
+      <span
+        style="margin-left: auto; font-size: 0.85rem; color: #888"
+        id="dataSource"
+        >Loading...</span
+      >
+    </div>
+
+    <div class="dash-body">
+      <!-- Filters -->
+      <div class="filter-row">
+        <label>📅 Period:</label>
+        <select class="filter-select" id="daysFilter">
+          <option value="7">Last 7 days</option>
+          <option value="30" selected>Last 30 days</option>
+          <option value="90">Last 90 days</option>
+          <option value="365">All time</option>
+        </select>
+        <input
+          type="text"
+          class="search-input"
+          id="studentSearch"
+          placeholder="🔍 Search student name..."
+        />
+        <button class="btn-filter" onclick="loadData()">Apply</button>
+        <button class="btn-export" onclick="exportCSV()">⬇ Export CSV</button>
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="dash-grid" id="summaryCards">
+        <div class="loading">⏳ Loading data...</div>
+      </div>
+
+      <!-- Charts -->
+      <div class="chart-row">
+        <div class="chart-card">
+          <h3>📊 Accuracy by Exercise</h3>
+          <canvas id="accuracyChart" height="220"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>🏅 Sessions by Exercise</h3>
+          <canvas id="sessionsChart" height="220"></canvas>
+        </div>
+      </div>
+
+      <!-- Top Students -->
+      <div class="chart-card" style="margin-bottom: 1.5rem">
+        <h3>🌟 Top Students (by Total Score)</h3>
+        <div id="topStudentsTable"><div class="no-data">No data yet</div></div>
+      </div>
+
+      <!-- Recent Sessions -->
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Exercise</th>
+              <th>Score</th>
+              <th>Correct</th>
+              <th>Accuracy</th>
+              <th>WPM</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="resultsTable">
+            <tr>
+              <td colspan="7" class="loading">⏳ Loading...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pager" id="pager"></div>
+    </div>
+
+    <script>
+      let allData = { summary: [], recent: [], top_students: [] };
+      let page = 1;
+      const PER_PAGE = 15;
+
+      let accuracyChart = null;
+      let sessionsChart = null;
+
+      // ✅ BASE API PATH (FIXED)
+      const BASE_URL = `${window.location.origin}/englearn/api`;
+
+      const BADGES = {
+        vocabulary: '<span class="badge-ex badge-vocab">📚 Vocabulary</span>',
+        grammar: '<span class="badge-ex badge-grammar">✏️ Grammar</span>',
+        reading: '<span class="badge-ex badge-reading">📖 Reading</span>',
+        spelling: '<span class="badge-ex badge-spelling">🔤 Spelling</span>',
+      };
+
+      // =========================
+      // 🚀 MAIN DATA LOADER
+      // =========================
+      async function loadData() {
+        const days = document.getElementById("daysFilter").value;
+        const student = document.getElementById("studentSearch").value.trim();
+
+        let url = `${BASE_URL}/get_results.php?days=${days}`;
+
+        if (student !== "") {
+          url += `&student=${encodeURIComponent(student)}`;
+        }
+
+        console.log("🔵 API CALL:", url);
+
+        try {
+          const res = await fetch(url);
+          const data = await res.json();
+
+          console.log("🟢 API RESPONSE:", data);
+
+          if (data.status === "error") {
+            throw new Error(data.message);
+          }
+
+          allData = data;
+          page = 1; // reset pagination
+
+          document.getElementById("dataSource").textContent =
+            data.source === "database"
+              ? "🟢 Live database data"
+              : data.source === "csv_fallback"
+                ? "🟡 CSV data"
+                : "🔵 Demo data";
+
+          renderSummary(data.summary || []);
+          renderCharts(data.summary || []);
+          renderTopStudents(data.top_students || []);
+          renderTable(data.recent || []);
+        } catch (e) {
+          console.error("❌ LOAD ERROR:", e);
+
+          document.getElementById("dataSource").textContent = "🔴 API Error";
+
+          document.getElementById("summaryCards").innerHTML =
+            `<div style="color:#C92A2A;padding:1rem;font-weight:700">
+            ⚠️ Cannot load data from backend API<br>
+            Check Apache + /englearn path + database connection
+          </div>`;
+        }
+      }
+
+      // =========================
+      // 📊 SUMMARY CARDS
+      // =========================
+      function renderSummary(summary) {
+        let totalSessions = 0;
+        let totalStudents = 0;
+        let totalTrials = 0;
+        let avgAcc = 0;
+
+        summary.forEach((s) => {
+          totalSessions += parseInt(s.total_sessions || 0);
+          totalTrials += parseInt(s.total_trials || 0);
+          avgAcc += parseFloat(s.avg_accuracy || 0);
+          totalStudents = Math.max(
+            totalStudents,
+            parseInt(s.unique_students || 0),
+          );
+        });
+
+        if (summary.length) avgAcc = Math.round(avgAcc / summary.length);
+
+        document.getElementById("summaryCards").innerHTML = `
+        <div class="stat-card">
+          <div class="stat-icon">📝</div>
+          <div class="stat-num">${totalSessions}</div>
+          <div class="stat-label">Total Sessions</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">👦</div>
+          <div class="stat-num">${totalStudents}</div>
+          <div class="stat-label">Students</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">✅</div>
+          <div class="stat-num">${avgAcc}%</div>
+          <div class="stat-label">Avg Accuracy</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">🔢</div>
+          <div class="stat-num">${totalTrials}</div>
+          <div class="stat-label">Total Questions</div>
+        </div>
+      `;
+      }
+
+      // =========================
+      // 📈 CHARTS
+      // =========================
+      function renderCharts(summary) {
+        const labels = summary.map(
+          (s) =>
+            (s.exercise_type || "").charAt(0).toUpperCase() +
+            (s.exercise_type || "").slice(1),
+        );
+
+        const accuracy = summary.map((s) => parseFloat(s.avg_accuracy || 0));
+        const sessions = summary.map((s) => parseInt(s.total_sessions || 0));
+
+        const colors = ["#FFD43B", "#339AF0", "#51CF66", "#9775FA"];
+
+        if (accuracyChart) accuracyChart.destroy();
+        if (sessionsChart) sessionsChart.destroy();
+
+        accuracyChart = new Chart(document.getElementById("accuracyChart"), {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [
+              {
+                data: accuracy,
+                backgroundColor: colors,
+              },
+            ],
+          },
+          options: {
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, max: 100 },
+            },
+          },
+        });
+
+        sessionsChart = new Chart(document.getElementById("sessionsChart"), {
+          type: "doughnut",
+          data: {
+            labels,
+            datasets: [
+              {
+                data: sessions,
+                backgroundColor: colors,
+              },
+            ],
+          },
+        });
+      }
+
+      // =========================
+      // 🏆 TOP STUDENTS
+      // =========================
+      function renderTopStudents(top) {
+        if (!top || !top.length) {
+          document.getElementById("topStudentsTable").innerHTML =
+            '<div class="no-data">No student data yet</div>';
+          return;
+        }
+
+        let html = `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Student</th>
+              <th>Sessions</th>
+              <th>Accuracy</th>
+              <th>Total Score</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+        top.forEach((s, i) => {
+          html += `
+          <tr>
+            <td>${i + 1}</td>
+            <td><strong>${s.student_name}</strong></td>
+            <td>${s.sessions}</td>
+            <td>${s.avg_accuracy}%</td>
+            <td>${s.total_score}</td>
+          </tr>
+        `;
+        });
+
+        html += `</tbody></table>`;
+        document.getElementById("topStudentsTable").innerHTML = html;
+      }
+
+      // =========================
+      // 📋 TABLE
+      // =========================
+      function renderTable(recent) {
+        const tbody = document.getElementById("resultsTable");
+
+        if (!recent || !recent.length) {
+          tbody.innerHTML = `<tr><td colspan="7">No data available</td></tr>`;
+          return;
+        }
+
+        const start = (page - 1) * PER_PAGE;
+        const slice = recent.slice(start, start + PER_PAGE);
+
+        tbody.innerHTML = slice
+          .map(
+            (r) => `
+        <tr>
+          <td>${r.student_name}</td>
+          <td>${r.exercise_type}</td>
+          <td>${r.score}</td>
+          <td>${r.correct_answers}</td>
+          <td>${r.accuracy_pct}%</td>
+          <td>${r.wpm || "-"}</td>
+          <td>${r.session_date}</td>
+        </tr>
+      `,
+          )
+          .join("");
+      }
+
+      function gotoPage(p) {
+        page = p;
+        renderTable(allData.recent);
+      }
+
+      // =========================
+      // 📥 CSV EXPORT
+      // =========================
+      function exportCSV() {
+        const rows = [
+          [
+            "Student",
+            "Exercise",
+            "Score",
+            "Correct",
+            "Accuracy",
+            "WPM",
+            "Date",
+          ],
+        ];
+
+        allData.recent.forEach((r) => {
+          rows.push([
+            r.student_name,
+            r.exercise_type,
+            r.score,
+            r.correct_answers,
+            r.accuracy_pct,
+            r.wpm,
+            r.session_date,
+          ]);
+        });
+
+        const csv = rows.map((r) => r.join(",")).join("\n");
+
+        const blob = new Blob([csv], { type: "text/csv" });
+        const a = document.createElement("a");
+
+        a.href = URL.createObjectURL(blob);
+        a.download = "englearn_data.csv";
+        a.click();
+      }
+
+      // =========================
+      // 🚀 START
+      // =========================
+      loadData();
+    </script>
+  </body>
+</html>

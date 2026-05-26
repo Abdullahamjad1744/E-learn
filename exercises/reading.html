@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reading Stories — EngLearn</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Baloo+2:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <style>
+    .topic-btns { display:flex; flex-wrap:wrap; gap:0.6rem; margin-bottom:1.5rem; justify-content:center; }
+    .topic-btn {
+      background:var(--white); border:2px solid #DEE2E6; border-radius:50px;
+      padding:0.5rem 1.2rem; font-family:'Nunito',sans-serif;
+      font-size:0.95rem; font-weight:700; cursor:pointer; transition:all 0.2s;
+    }
+    .topic-btn:hover,.topic-btn.active { border-color:var(--orange); background:#FFF3CD; }
+    .wpm-box {
+      background:linear-gradient(135deg,#E3FAFC,#C5F6FA);
+      border:2px solid var(--teal); border-radius:14px;
+      padding:1rem; text-align:center; margin-bottom:1.5rem;
+    }
+    .wpm-num { font-family:'Baloo 2',cursive; font-size:2.5rem; font-weight:800; color:var(--teal); }
+    .wpm-label { font-size:0.85rem; color:#555; font-weight:700; }
+    .read-timer-btn {
+      background:var(--teal); color:var(--white);
+      border:none; border-radius:50px;
+      font-family:'Baloo 2',cursive; font-size:1rem; font-weight:700;
+      padding:0.6rem 1.8rem; cursor:pointer;
+      box-shadow:0 4px 0 #0c8599; transition:all 0.2s; margin:0.5rem;
+    }
+    .read-timer-btn:hover { transform:translateY(-2px); }
+    .read-timer-btn.stop { background:var(--red); box-shadow:0 4px 0 #c92a2a; }
+    .quiz-section { margin-top:1.5rem; }
+    .quiz-q { font-weight:700; font-size:1.05rem; margin-bottom:0.8rem; }
+    .quiz-choices { display:flex; flex-direction:column; gap:0.5rem; margin-bottom:1rem; }
+    .quiz-btn {
+      background:var(--bg); border:2px solid #DEE2E6; border-radius:12px;
+      padding:0.8rem 1.2rem; text-align:left;
+      font-family:'Nunito',sans-serif; font-size:0.95rem; font-weight:700;
+      cursor:pointer; transition:all 0.2s;
+    }
+    .quiz-btn:hover { border-color:var(--blue); background:#E7F5FF; }
+    .quiz-btn.correct { border-color:var(--green); background:#D3F9D8; color:#2B8A3E; }
+    .quiz-btn.wrong { border-color:var(--red); background:#FFE3E3; color:#C92A2A; }
+  </style>
+</head>
+<body class="ex-page">
+  <div class="ex-page-header">
+    <a href="../index.html" class="back-link">← Back</a>
+    <span style="font-size:1.5rem">📖</span>
+    <h1>Reading Stories</h1>
+  </div>
+
+  <div class="ex-container">
+    <!-- Step 1: Choose topic -->
+    <div id="stepChoose" class="ex-frame">
+      <div class="question-label">Step 1 — Choose a story topic!</div>
+      <div class="stimulus" style="font-size:3.5rem">📖</div>
+      <p style="margin-bottom:1rem;color:#555">Pick a topic you like — then read the story!</p>
+      <div class="topic-btns" id="topicBtns">
+        <button class="topic-btn" onclick="selectTopic('animals')">🐄 Animals</button>
+        <button class="topic-btn" onclick="selectTopic('pakistan')">🇵🇰 Pakistan</button>
+        <button class="topic-btn" onclick="selectTopic('food')">🍛 Food</button>
+        <button class="topic-btn" onclick="selectTopic('school')">🏫 School</button>
+        <button class="topic-btn" onclick="selectTopic('sports')">🏏 Cricket</button>
+        <button class="topic-btn" onclick="selectTopic('nature')">🌳 Nature</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Read the story -->
+    <div id="stepRead" class="ex-frame" style="display:none">
+      <div class="question-label">Step 2 — Read the story carefully!</div>
+      <div class="story-box">
+        <div class="story-title" id="storyTitle"></div>
+        <div id="storyText"></div>
+      </div>
+      <div class="wpm-box">
+        <div>⏱️ Time yourself reading the story!</div>
+        <button class="read-timer-btn" id="timerBtn" onclick="toggleTimer()">▶ Start Timer</button>
+        <div style="margin-top:0.5rem">Time: <span id="timerDisplay">0.0s</span></div>
+      </div>
+      <button class="btn-check" onclick="showQuiz()" style="width:100%">I've finished reading — Show Quiz! 📝</button>
+    </div>
+
+    <!-- Step 3: Quiz -->
+    <div id="stepQuiz" class="ex-frame" style="display:none">
+      <div class="question-label">Step 3 — Answer the questions!</div>
+      <div id="quizContent"></div>
+    </div>
+
+    <!-- Result -->
+    <div class="result-screen" id="resultScreen">
+      <div class="result-emoji" id="resultEmoji">🏆</div>
+      <h2>Story Complete!</h2>
+      <div class="result-score" id="resultScore"></div>
+      <p class="result-msg" id="resultMsg"></p>
+      <div class="wpm-box" id="wpmResult" style="display:none">
+        <div class="wpm-num" id="wpmVal">—</div>
+        <div class="wpm-label">Words per Minute (WPM)</div>
+      </div>
+      <button class="btn-retry" onclick="restart()">Read Another Story 🔄</button>
+      <a href="../index.html" class="btn-home">🏠 Home</a>
+    </div>
+  </div>
+
+  <script>
+    const STORIES = {
+      animals: {
+        title: '🐄 The Cow and the Farmer',
+        text: `Once upon a time, a farmer lived in a small village in Punjab. He had a brown cow named Goti. Every morning, the farmer woke up early and gave Goti fresh grass and clean water. Goti was very happy. She gave the farmer lots of milk every day. The farmer sold the milk in the market and bought food for his family. One day, a wolf came to the village. The wolf wanted to take Goti away! But the farmer's dog, Bhola, barked very loudly. The wolf ran away and never came back. The farmer was very thankful for Bhola. He gave Bhola a big bone as a reward. The cow, the farmer, and the dog all lived happily together.`,
+        questions: [
+          { q:'Where did the farmer live?', a:'In a small village in Punjab', choices:['In a big city','In a small village in Punjab','By the sea','In Karachi'] },
+          { q:'What was the name of the cow?', a:'Goti', choices:['Bhola','Mooli','Goti','Dodi'] },
+          { q:'What did the wolf want to do?', a:'Take the cow away', choices:['Eat the grass','Take the cow away','Drink the milk','Fight the dog'] },
+          { q:'Who scared the wolf away?', a:"The farmer's dog", choices:['The farmer','The cow','The farmer\'s dog','The villagers'] },
+        ]
+      },
+      pakistan: {
+        title: '🇵🇰 Our Beautiful Pakistan',
+        text: `Pakistan is a beautiful country in South Asia. It was founded on 14th August 1947. Quaid-e-Azam Muhammad Ali Jinnah was the first leader of Pakistan. Pakistan has many beautiful places. The tall mountains of Gilgit-Baltistan touch the sky. The River Indus is one of the longest rivers in the world. It gives water to farmers across the country. Pakistan is famous for its mangoes, rice, and cotton. People in Pakistan speak many languages, but Urdu is the national language. Pakistan has a rich culture with colorful festivals, delicious food, and friendly people. All Pakistani children should be proud of their beautiful country.`,
+        questions: [
+          { q:'When was Pakistan founded?', a:'14th August 1947', choices:['23rd March 1940','14th August 1947','25th December 1947','1st January 1948'] },
+          { q:'Who was the first leader of Pakistan?', a:'Quaid-e-Azam Muhammad Ali Jinnah', choices:['Allama Iqbal','Liaquat Ali Khan','Quaid-e-Azam Muhammad Ali Jinnah','General Ayub Khan'] },
+          { q:'What is the national language of Pakistan?', a:'Urdu', choices:['Punjabi','English','Sindhi','Urdu'] },
+          { q:'Where are the tall mountains of Pakistan?', a:'Gilgit-Baltistan', choices:['Karachi','Lahore','Gilgit-Baltistan','Islamabad'] },
+        ]
+      },
+      food: {
+        title: '🍛 Ammi\'s Special Daal',
+        text: `Every Friday, Ammi made a special daal for the family. She would wash the yellow lentils in clean water. Then she put them in a big pot with water, salt, and turmeric. She boiled the daal on the stove for thirty minutes. While the daal was cooking, Ammi made a tarka. She heated oil in a small pan. She added cumin seeds, garlic, and dried red chillies. When the seeds made a popping sound, the tarka was ready! She poured the hot tarka into the daal. The kitchen smelled wonderful. Baba came home from work and said, "I could smell the daal from outside the house!" The whole family sat together and enjoyed Ammi's special daal with fresh roti.`,
+        questions: [
+          { q:'What type of lentils did Ammi use?', a:'Yellow lentils', choices:['Red lentils','Yellow lentils','Black lentils','Green lentils'] },
+          { q:'How long did Ammi boil the daal?', a:'Thirty minutes', choices:['Ten minutes','Twenty minutes','Thirty minutes','One hour'] },
+          { q:'What did Ammi add to the tarka?', a:'Cumin seeds, garlic, and dried red chillies', choices:['Onions and tomatoes','Sugar and cardamom','Cumin seeds, garlic, and dried red chillies','Ginger and coriander'] },
+          { q:'What did the family eat with the daal?', a:'Fresh roti', choices:['Boiled rice','Fresh roti','Naan bread','Paratha'] },
+        ]
+      },
+      school: {
+        title: '🏫 Ali\'s First Day at School',
+        text: `Ali was six years old. Today was his first day at primary school. He wore his new blue uniform and white shoes. His mother packed his schoolbag with a notebook, pencils, and a lunch box with roti and achar. When Ali arrived at school, he saw many children playing in the yard. He felt a little scared. His teacher, Miss Sana, smiled and said, "Welcome, Ali! Don't be worried. You will make many friends here." Ali sat next to a boy named Hamza. Hamza gave Ali a big smile. During the lesson, Miss Sana taught them the letters A, B, and C. Ali loved learning! At lunch time, Ali and Hamza shared their food. By the end of the day, Ali was very happy. He ran to his mother and said, "Ammi, school is wonderful!"`,
+        questions: [
+          { q:'How old was Ali on his first day at school?', a:'Six years old', choices:['Five years old','Six years old','Seven years old','Eight years old'] },
+          { q:'What colour was Ali\'s uniform?', a:'Blue', choices:['White','Green','Blue','Grey'] },
+          { q:'What did Miss Sana teach during the lesson?', a:'The letters A, B, and C', choices:['Numbers 1,2,3','The letters A, B, and C','How to draw','A song'] },
+          { q:'Who did Ali sit next to?', a:'Hamza', choices:['Ahmed','Bilal','Hamza','Usman'] },
+        ]
+      },
+      sports: {
+        title: '🏏 The Big Cricket Match',
+        text: `It was Saturday afternoon. The boys of Street 12 were playing cricket in the open field. Hassan was the captain of the blue team. He was the best batsman in the street. The red team needed only five runs to win. Hassan walked to the pitch confidently. The first ball came fast — he hit it over the boundary! Six runs! The blue team won by one run. Everyone cheered and jumped with joy. Hassan's friend, Zaid, ran to him and said, "You are our hero!" After the match, all the boys sat under a big tree and drank cold lemonade. Hassan said, "Cricket is not just about winning. It is about playing with a good heart." All the boys nodded and smiled.`,
+        questions: [
+          { q:'Which team did Hassan captain?', a:'The blue team', choices:['The red team','The green team','The blue team','The yellow team'] },
+          { q:'How many runs did the red team need to win?', a:'Five runs', choices:['Three runs','Four runs','Five runs','Six runs'] },
+          { q:'What did Hassan score with his first ball?', a:'Six runs', choices:['Four runs','Five runs','Six runs','Three runs'] },
+          { q:'What did the boys drink after the match?', a:'Cold lemonade', choices:['Tea','Cold lemonade','Water','Juice'] },
+        ]
+      },
+      nature: {
+        title: '🌳 A Walk in the Garden',
+        text: `On Sunday morning, Sara and her grandfather walked in the city garden. The garden was full of tall green trees, red and yellow flowers, and singing birds. Grandfather pointed at a big mango tree and said, "I planted this tree thirty years ago. Now it gives mangoes to everyone!" Sara ran to a small pond. She saw goldfish swimming under the green lily pads. A white butterfly landed on her hand. She stood very still so it would not fly away. Near the gate, there was a gardener watering the flowers with a long green hose. "The plants need water every day, just like you need food," he said with a smile. Sara thought the garden was the most beautiful place in the world. She held her grandfather's hand as they walked home.`,
+        questions: [
+          { q:'Who planted the mango tree?', a:"Sara's grandfather", choices:['The gardener',"Sara's grandfather","Sara's father",'The mayor'] },
+          { q:'How long ago did grandfather plant the mango tree?', a:'Thirty years ago', choices:['Ten years ago','Twenty years ago','Thirty years ago','Forty years ago'] },
+          { q:'What landed on Sara\'s hand?', a:'A white butterfly', choices:['A red bird','A white butterfly','A goldfish','A bee'] },
+          { q:'What was the gardener doing?', a:'Watering the flowers', choices:['Planting trees','Cutting grass','Watering the flowers','Feeding the fish'] },
+        ]
+      }
+    };
+
+    let currentStory=null, timerInterval=null, timerStart=null, elapsed=0, timerRunning=false;
+    let quizScore=0, quizTotal=0, wpm=0;
+    const studentName = localStorage.getItem('studentName') || 'Student';
+
+    function selectTopic(t) {
+      document.querySelectorAll('.topic-btn').forEach(b=>b.classList.remove('active'));
+      event.target.classList.add('active');
+      currentStory = STORIES[t];
+      setTimeout(()=>showStory(), 300);
+    }
+
+    function showStory() {
+      document.getElementById('stepChoose').style.display='none';
+      document.getElementById('stepRead').style.display='block';
+      document.getElementById('storyTitle').textContent = currentStory.title;
+      document.getElementById('storyText').textContent = currentStory.text;
+      elapsed=0; timerRunning=false;
+      document.getElementById('timerDisplay').textContent='0.0s';
+      document.getElementById('timerBtn').textContent='▶ Start Timer';
+      document.getElementById('timerBtn').classList.remove('stop');
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById('timerBtn');
+      if(!timerRunning) {
+        timerStart=Date.now()-elapsed;
+        timerInterval=setInterval(()=>{
+          elapsed=Date.now()-timerStart;
+          document.getElementById('timerDisplay').textContent=(elapsed/1000).toFixed(1)+'s';
+        },100);
+        timerRunning=true;
+        btn.textContent='⏹ Stop Timer'; btn.classList.add('stop');
+      } else {
+        clearInterval(timerInterval); timerRunning=false;
+        btn.textContent='▶ Restart Timer'; btn.classList.remove('stop');
+        const words = currentStory.text.split(/\s+/).length;
+        wpm = Math.round(words/(elapsed/60000));
+      }
+    }
+
+    function showQuiz() {
+      if(timerRunning) toggleTimer();
+      document.getElementById('stepRead').style.display='none';
+      document.getElementById('stepQuiz').style.display='block';
+      quizScore=0; quizTotal=currentStory.questions.length;
+      let html='';
+      currentStory.questions.forEach((q,i)=>{
+        html+=`<div class="quiz-section">
+          <p class="quiz-q">Q${i+1}. ${q.q}</p>
+          <div class="quiz-choices" id="quiz-choices-${i}">
+            ${q.choices.map(c=>`<button class="quiz-btn" onclick="answerQuiz(${i},'${c.replace(/'/g,"\\'")}','${q.a.replace(/'/g,"\\'")}',this)">${c}</button>`).join('')}
+          </div>
+        </div>`;
+      });
+      html+=`<button class="btn-check" id="submitQuiz" onclick="finishQuiz()" style="width:100%;display:none">See My Results 🎉</button>`;
+      document.getElementById('quizContent').innerHTML=html;
+    }
+
+    let qAnswered=0;
+    function answerQuiz(idx, selected, correct, btn) {
+      const container = document.getElementById('quiz-choices-'+idx);
+      if(container.dataset.answered) return;
+      container.dataset.answered='1';
+      container.querySelectorAll('.quiz-btn').forEach(b=>{
+        b.disabled=true;
+        if(b.textContent===correct) b.classList.add('correct');
+      });
+      if(selected===correct) { btn.classList.add('correct'); quizScore++; }
+      else { btn.classList.add('wrong'); }
+      qAnswered++;
+      if(qAnswered>=quizTotal) document.getElementById('submitQuiz').style.display='block';
+    }
+
+    function finishQuiz() {
+      qAnswered=0;
+      document.getElementById('stepQuiz').style.display='none';
+      document.getElementById('resultScreen').classList.add('active');
+      const pct=Math.round(quizScore/quizTotal*100);
+      document.getElementById('resultScore').textContent=`${quizScore} / ${quizTotal} questions correct`;
+      let emoji='😊', msg='Good effort! Read the story again to understand better!';
+      if(pct>=75){emoji='🏆';msg='Excellent reading! You understood the story very well! 🌟';}
+      else if(pct>=50){emoji='😄';msg='Good job! Try reading more stories to improve!';}
+      document.getElementById('resultEmoji').textContent=emoji;
+      document.getElementById('resultMsg').textContent=msg;
+      if(wpm>0) {
+        document.getElementById('wpmResult').style.display='block';
+        document.getElementById('wpmVal').textContent=wpm;
+      }
+      saveResults();
+    }
+
+    function restart() {
+      currentStory=null; wpm=0; quizScore=0; qAnswered=0;
+      document.getElementById('resultScreen').classList.remove('active');
+      document.getElementById('stepChoose').style.display='block';
+      document.querySelectorAll('.topic-btn').forEach(b=>b.classList.remove('active'));
+    }
+
+    async function saveResults() {
+      try {
+        await fetch('../api/save_results.php', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({
+            student_name:studentName, exercise_type:'reading',
+            score:quizScore*25, correct:quizScore, wrong:quizTotal-quizScore,
+            total:quizTotal, accuracy:Math.round(quizScore/quizTotal*100), wpm
+          })
+        });
+      } catch(e){}
+    }
+  </script>
+</body>
+</html>

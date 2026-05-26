@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Word Match — EngLearn</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Baloo+2:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body class="ex-page">
+  <div class="ex-page-header">
+    <a href="../index.html" class="back-link">← Back</a>
+    <span style="font-size:1.5rem">🍎</span>
+    <h1>Word Match — Vocabulary</h1>
+  </div>
+
+  <div class="ex-container">
+    <div class="score-row">
+      <div class="score-chip">⭐ Score: <span id="score">0</span></div>
+      <div class="score-chip">✅ Correct: <span id="correct">0</span></div>
+      <div class="score-chip">❌ Wrong: <span id="wrong">0</span></div>
+    </div>
+    <div class="progress-info">
+      <span>Question <span id="qNum">1</span> of 20</span>
+      <span id="pct">0%</span>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar" id="progBar" style="width:0%"></div></div>
+
+    <!-- Exercise Frame -->
+    <div class="ex-frame" id="exerciseFrame">
+      <div class="question-label">Look at the picture — find the right word!</div>
+      <div class="stimulus" id="stimulus">🍎</div>
+      <div class="choices-grid" id="choicesGrid"></div>
+      <div class="feedback-box" id="feedbackBox"></div>
+    </div>
+
+    <!-- Result -->
+    <div class="result-screen" id="resultScreen">
+      <div class="result-emoji" id="resultEmoji">🏆</div>
+      <h2>Exercise Complete!</h2>
+      <div class="result-score" id="resultScore">0 / 20</div>
+      <p class="result-msg" id="resultMsg">Great job!</p>
+      <button class="btn-retry" onclick="startExercise()">Try Again 🔄</button>
+      <a href="../index.html" class="btn-home">🏠 Home</a>
+    </div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      { emoji:'🍎', answer:'Apple',   choices:['Apple','Mango','Banana','Grape'] },
+      { emoji:'🐱', answer:'Cat',     choices:['Dog','Cat','Fish','Bird'] },
+      { emoji:'📚', answer:'Book',    choices:['Pen','Bag','Book','Chair'] },
+      { emoji:'☀️', answer:'Sun',     choices:['Moon','Rain','Sun','Cloud'] },
+      { emoji:'🌙', answer:'Moon',    choices:['Star','Moon','Sky','Sun'] },
+      { emoji:'🐄', answer:'Cow',     choices:['Cow','Horse','Goat','Hen'] },
+      { emoji:'🍌', answer:'Banana',  choices:['Banana','Orange','Pear','Plum'] },
+      { emoji:'✏️', answer:'Pencil',  choices:['Pencil','Eraser','Ruler','Book'] },
+      { emoji:'🏠', answer:'House',   choices:['School','House','Garden','Room'] },
+      { emoji:'🐟', answer:'Fish',    choices:['Frog','Fish','Crab','Duck'] },
+      { emoji:'🌳', answer:'Tree',    choices:['Grass','Flower','Tree','Leaf'] },
+      { emoji:'🚗', answer:'Car',     choices:['Bus','Bike','Car','Train'] },
+      { emoji:'🍞', answer:'Bread',   choices:['Rice','Bread','Egg','Milk'] },
+      { emoji:'🐓', answer:'Chicken', choices:['Chicken','Duck','Goose','Turkey'] },
+      { emoji:'👕', answer:'Shirt',   choices:['Shirt','Pants','Shoes','Hat'] },
+      { emoji:'🌊', answer:'Water',   choices:['Water','Juice','Milk','Tea'] },
+      { emoji:'🎒', answer:'Bag',     choices:['Bag','Box','Basket','Bottle'] },
+      { emoji:'🍚', answer:'Rice',    choices:['Rice','Roti','Daal','Curry'] },
+      { emoji:'🐐', answer:'Goat',    choices:['Sheep','Goat','Deer','Camel'] },
+      { emoji:'🖊️', answer:'Pen',    choices:['Pen','Chalk','Marker','Crayon'] },
+    ];
+
+    let questions = [], qi = 0, score = 0, correct = 0, wrong = 0, answered = false;
+    const studentName = localStorage.getItem('studentName') || 'Student';
+    const sessionResults = [];
+
+    function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+    function startExercise() {
+      questions = shuffle(QUESTIONS).slice(0,20);
+      qi = 0; score = 0; correct = 0; wrong = 0;
+      document.getElementById('resultScreen').classList.remove('active');
+      document.getElementById('exerciseFrame').style.display = 'block';
+      sessionResults.length = 0;
+      renderQ();
+    }
+
+    function renderQ() {
+      answered = false;
+      const q = questions[qi];
+      const total = questions.length;
+      document.getElementById('qNum').textContent = qi+1;
+      document.getElementById('pct').textContent = Math.round(qi/total*100)+'%';
+      document.getElementById('progBar').style.width = (qi/total*100)+'%';
+      document.getElementById('score').textContent = score;
+      document.getElementById('correct').textContent = correct;
+      document.getElementById('wrong').textContent = wrong;
+      document.getElementById('stimulus').textContent = q.emoji;
+      document.getElementById('feedbackBox').style.display = 'none';
+
+      const grid = document.getElementById('choicesGrid');
+      grid.innerHTML = '';
+      shuffle(q.choices).forEach(c => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        btn.innerHTML = `<span>${c}</span>`;
+        btn.onclick = () => checkAnswer(c, q.answer, btn);
+        grid.appendChild(btn);
+      });
+    }
+
+    function checkAnswer(selected, correct_ans, btn) {
+      if (answered) return;
+      answered = true;
+      const isCorrect = selected === correct_ans;
+      const startTime = Date.now();
+      const fb = document.getElementById('feedbackBox');
+
+      document.querySelectorAll('.choice-btn').forEach(b => {
+        b.disabled = true;
+        if (b.querySelector('span').textContent === correct_ans) b.classList.add('correct');
+      });
+
+      if (isCorrect) {
+        btn.classList.add('correct');
+        score += 10; correct++;
+        fb.textContent = '✅ Correct! Well done!';
+        fb.className = 'feedback-box correct'; fb.style.display = 'block';
+      } else {
+        btn.classList.add('wrong');
+        wrong++;
+        fb.textContent = `❌ Not quite! The answer is "${correct_ans}"`;
+        fb.className = 'feedback-box wrong'; fb.style.display = 'block';
+      }
+
+      sessionResults.push({
+        exercise_type: 'vocabulary',
+        student_name: studentName,
+        question: questions[qi].emoji,
+        correct_answer: correct_ans,
+        student_answer: selected,
+        is_correct: isCorrect ? 1 : 0,
+        reaction_time_ms: Date.now() - startTime
+      });
+
+      document.getElementById('score').textContent = score;
+      document.getElementById('correct').textContent = correct;
+      document.getElementById('wrong').textContent = wrong;
+
+      setTimeout(() => {
+        qi++;
+        if (qi < questions.length) renderQ();
+        else showResult();
+      }, 1400);
+    }
+
+    function showResult() {
+      document.getElementById('exerciseFrame').style.display = 'none';
+      const rs = document.getElementById('resultScreen');
+      rs.classList.add('active');
+      const pct = Math.round(correct / questions.length * 100);
+      document.getElementById('resultScore').textContent = `${correct} / ${questions.length}`;
+      let emoji = '😊', msg = 'Good effort! Keep practicing!';
+      if (pct >= 90) { emoji='🏆'; msg='Excellent! You are a star learner! 🌟'; }
+      else if (pct >= 70) { emoji='😄'; msg='Very good! Practice a little more!'; }
+      else if (pct >= 50) { emoji='🙂'; msg='Good try! Keep going, you can do it!'; }
+      document.getElementById('resultEmoji').textContent = emoji;
+      document.getElementById('resultMsg').textContent = msg;
+      saveResults();
+    }
+
+    async function saveResults() {
+      try {
+        const payload = {
+          student_name: studentName,
+          exercise_type: 'vocabulary',
+          score: score,
+          correct: correct,
+          wrong: wrong,
+          total: questions.length,
+          accuracy: Math.round(correct/questions.length*100),
+          trials: sessionResults
+        };
+        await fetch('../api/save_results.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch(e) { console.log('Results saved locally only'); }
+    }
+
+    startExercise();
+  </script>
+</body>
+</html>

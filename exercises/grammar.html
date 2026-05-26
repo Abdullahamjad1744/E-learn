@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fill the Blank — EngLearn</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Baloo+2:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <style>
+    .sentence-box {
+      font-family:'Baloo 2',cursive; font-size:1.8rem; font-weight:700;
+      color:var(--dark); margin-bottom:2rem; line-height:1.5;
+    }
+    .blank { display:inline-block; min-width:100px; border-bottom:4px solid var(--orange);
+      color:var(--orange); padding:0 6px; }
+    .hint { font-size:0.9rem; color:#888; margin-bottom:1.5rem; font-style:italic; }
+    .explain-box {
+      background:#E7F5FF; border:2px solid var(--blue);
+      border-radius:12px; padding:0.9rem 1.2rem;
+      font-size:0.95rem; color:#1864AB; margin-bottom:1rem;
+      text-align:left; display:none;
+    }
+  </style>
+</head>
+<body class="ex-page">
+  <div class="ex-page-header">
+    <a href="../index.html" class="back-link">← Back</a>
+    <span style="font-size:1.5rem">✏️</span>
+    <h1>Fill the Blank — Grammar</h1>
+  </div>
+
+  <div class="ex-container">
+    <div class="score-row">
+      <div class="score-chip">⭐ Score: <span id="score">0</span></div>
+      <div class="score-chip">✅ Correct: <span id="correct">0</span></div>
+      <div class="score-chip">❌ Wrong: <span id="wrong">0</span></div>
+    </div>
+    <div class="progress-info">
+      <span>Question <span id="qNum">1</span> of 15</span>
+      <span id="pct">0%</span>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar" id="progBar" style="width:0%"></div></div>
+
+    <div class="ex-frame" id="exerciseFrame">
+      <div class="question-label">Choose the correct word to complete the sentence!</div>
+      <div class="sentence-box" id="sentenceBox"></div>
+      <p class="hint" id="hintText"></p>
+      <div class="choices-grid" id="choicesGrid"></div>
+      <div class="feedback-box" id="feedbackBox"></div>
+      <div class="explain-box" id="explainBox"></div>
+    </div>
+
+    <div class="result-screen" id="resultScreen">
+      <div class="result-emoji" id="resultEmoji">🏆</div>
+      <h2>Exercise Complete!</h2>
+      <div class="result-score" id="resultScore">0 / 15</div>
+      <p class="result-msg" id="resultMsg">Great job!</p>
+      <button class="btn-retry" onclick="startExercise()">Try Again 🔄</button>
+      <a href="../index.html" class="btn-home">🏠 Home</a>
+    </div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      { sentence:'The cat is ___ the box.', blank:'on', choices:['on','in','under','at'], hint:'Where is the cat? Think about position!', explain:'We say "on the box" because the cat is sitting on top of it.' },
+      { sentence:'She ___ a book every day.', blank:'reads', choices:['read','reads','reading','readed'], hint:'She does it every day — present tense!', explain:'"She reads" is correct. With he/she/it, we add -s to the verb.' },
+      { sentence:'There ___ two apples on the table.', blank:'are', choices:['is','are','am','be'], hint:'Two apples = more than one!', explain:'"Are" is used with plural nouns (more than one thing).' },
+      { sentence:'He ___ to school every morning.', blank:'goes', choices:['go','goes','gone','going'], hint:'He does this every morning — he/she/it rule!', explain:'"Goes" is correct. With he/she/it, we add -es to "go".' },
+      { sentence:'The children ___ in the garden.', blank:'are playing', choices:['plays','is playing','are playing','played'], hint:'Many children right now!', explain:'"Are playing" is correct because children is plural and it is happening now.' },
+      { sentence:'I have ___ orange in my bag.', blank:'an', choices:['a','an','the','some'], hint:'"Orange" starts with a vowel!', explain:'We use "an" before words that start with vowel sounds (a,e,i,o,u).' },
+      { sentence:'My mother ___ very kind.', blank:'is', choices:['is','are','am','be'], hint:'One person — singular!', explain:'"Is" is correct for he/she/it/name.' },
+      { sentence:'We ___ our homework yesterday.', blank:'did', choices:['do','does','did','done'], hint:'Yesterday = past tense!', explain:'"Did" is the past tense of "do".' },
+      { sentence:'___ you like mangoes?', blank:'Do', choices:['Do','Does','Are','Is'], hint:'Asking a yes/no question about "you"!', explain:'"Do" is used with I/you/we/they in questions.' },
+      { sentence:'The bird ___ in the sky.', blank:'flies', choices:['fly','flies','flied','flying'], hint:'One bird — he/she/it rule!', explain:'"Flies" is correct. With he/she/it, "fly" becomes "flies".' },
+      { sentence:'Ali is ___ than his brother.', blank:'taller', choices:['tall','taller','tallest','most tall'], hint:'Comparing two people!', explain:'When comparing two things, we use the comparative form: tall → taller.' },
+      { sentence:'I ___ never been to Lahore.', blank:'have', choices:['has','have','had','am'], hint:'"I" always takes this form!', explain:'"Have" is used with I/you/we/they in perfect tense.' },
+      { sentence:'She ___ milk every morning.', blank:'drinks', choices:['drink','drinks','drank','drinking'], hint:'She does it regularly — he/she/it rule!', explain:'"Drinks" is correct. She = he/she/it, so we add -s.' },
+      { sentence:'The dog ___ loudly last night.', blank:'barked', choices:['bark','barks','barked','barking'], hint:'Last night = past tense!', explain:'"Barked" is the past tense of "bark". We add -ed for regular verbs.' },
+      { sentence:'They ___ cricket in the street.', blank:'play', choices:['plays','play','played','playing'], hint:'They = plural, present tense!', explain:'"Play" is correct with they/we/I/you — no -s needed.' },
+    ];
+
+    let questions=[], qi=0, score=0, correct=0, wrong=0, answered=false;
+    const studentName = localStorage.getItem('studentName') || 'Student';
+    const sessionResults = [];
+
+    function shuffle(arr) { return [...arr].sort(()=>Math.random()-0.5); }
+
+    function startExercise() {
+      questions = shuffle(QUESTIONS).slice(0,15);
+      qi=0; score=0; correct=0; wrong=0;
+      document.getElementById('resultScreen').classList.remove('active');
+      document.getElementById('exerciseFrame').style.display = 'block';
+      sessionResults.length=0;
+      renderQ();
+    }
+
+    function renderQ() {
+      answered=false;
+      const q = questions[qi];
+      const total = questions.length;
+      document.getElementById('qNum').textContent = qi+1;
+      document.getElementById('pct').textContent = Math.round(qi/total*100)+'%';
+      document.getElementById('progBar').style.width = (qi/total*100)+'%';
+      document.getElementById('score').textContent = score;
+      document.getElementById('correct').textContent = correct;
+      document.getElementById('wrong').textContent = wrong;
+      document.getElementById('feedbackBox').style.display='none';
+      document.getElementById('explainBox').style.display='none';
+      document.getElementById('hintText').textContent = '💡 Hint: ' + q.hint;
+
+      const display = q.sentence.replace('___', `<span class="blank">___</span>`);
+      document.getElementById('sentenceBox').innerHTML = display;
+
+      const grid = document.getElementById('choicesGrid');
+      grid.innerHTML='';
+      shuffle(q.choices).forEach(c => {
+        const btn = document.createElement('button');
+        btn.className='choice-btn';
+        btn.innerHTML=`<span>${c}</span>`;
+        btn.onclick=()=>checkAnswer(c, q.answer||q.blank, btn, q.explain);
+        grid.appendChild(btn);
+      });
+    }
+
+    function checkAnswer(selected, correct_ans, btn, explain) {
+      if(answered) return;
+      answered=true;
+      const isCorrect = selected===correct_ans;
+      const fb = document.getElementById('feedbackBox');
+      const exb = document.getElementById('explainBox');
+
+      document.querySelectorAll('.choice-btn').forEach(b=>{
+        b.disabled=true;
+        if(b.querySelector('span').textContent===correct_ans) b.classList.add('correct');
+      });
+
+      if(isCorrect) {
+        btn.classList.add('correct');
+        score+=10; correct++;
+        fb.textContent='✅ Correct! Great grammar!';
+        fb.className='feedback-box correct'; fb.style.display='block';
+      } else {
+        btn.classList.add('wrong');
+        wrong++;
+        fb.textContent=`❌ The correct answer is "${correct_ans}"`;
+        fb.className='feedback-box wrong'; fb.style.display='block';
+      }
+      exb.textContent='📖 '+explain;
+      exb.style.display='block';
+
+      sessionResults.push({
+        exercise_type:'grammar', student_name:studentName,
+        question:questions[qi].sentence, correct_answer:correct_ans,
+        student_answer:selected, is_correct:isCorrect?1:0
+      });
+      document.getElementById('score').textContent=score;
+      document.getElementById('correct').textContent=correct;
+      document.getElementById('wrong').textContent=wrong;
+
+      setTimeout(()=>{ qi++; if(qi<questions.length) renderQ(); else showResult(); }, 2000);
+    }
+
+    function showResult() {
+      document.getElementById('exerciseFrame').style.display='none';
+      document.getElementById('resultScreen').classList.add('active');
+      const pct = Math.round(correct/questions.length*100);
+      document.getElementById('resultScore').textContent=`${correct} / ${questions.length}`;
+      let emoji='😊', msg='Good effort! Keep practicing your grammar!';
+      if(pct>=90){emoji='🏆';msg='Excellent grammar! You are a star! 🌟';}
+      else if(pct>=70){emoji='😄';msg='Very good! A little more practice and you will be perfect!';}
+      document.getElementById('resultEmoji').textContent=emoji;
+      document.getElementById('resultMsg').textContent=msg;
+      saveResults();
+    }
+
+    async function saveResults() {
+      try {
+        await fetch('../api/save_results.php', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({
+            student_name:studentName, exercise_type:'grammar',
+            score, correct, wrong, total:questions.length,
+            accuracy:Math.round(correct/questions.length*100),
+            trials:sessionResults
+          })
+        });
+      } catch(e) {}
+    }
+
+    startExercise();
+  </script>
+</body>
+</html>

@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EngLearn — Learn English the Fun Way!</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Baloo+2:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/css/main.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="logo">
+          <span class="logo-icon">🌟</span
+          ><span class="logo-text">EngLearn</span>
+        </div>
+        <nav class="top-nav">
+          <a href="index.html" class="nav-link active">🏠 Home</a>
+          <a href="dashboard.html" class="nav-link">📊 My Progress</a>
+        </nav>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="blob b1"></div>
+      <div class="blob b2"></div>
+      <div class="blob b3"></div>
+      <div class="hero-content">
+        <div class="hero-badge">🇵🇰 For Pakistani Primary School Students</div>
+        <h1>
+          Hello, <span class="highlight">Young Learner!</span><br />Let's Learn
+          English! 🎉
+        </h1>
+        <p class="hero-sub">
+          Fun games and exciting exercises to help you speak, read, and write
+          English!
+        </p>
+        <a href="#exercises" class="btn-hero">Start Learning 🚀</a>
+      </div>
+      <div class="hero-floats">
+        <div class="fc fc1">A B C</div>
+        <div class="fc fc2">🍎 Apple</div>
+        <div class="fc fc3">📚 Read</div>
+        <div class="fc fc4">✏️ Write</div>
+      </div>
+    </section>
+
+    <section class="name-section">
+      <div class="name-card">
+        <div class="name-icon">👤</div>
+        <h2>Who are you?</h2>
+        <p>Enter your name to track your stars and progress!</p>
+        <div class="name-row">
+          <input
+            type="text"
+            id="studentName"
+            placeholder="Type your name here..."
+            class="name-input"
+          />
+          <button onclick="saveName()" class="btn-save">Save ✓</button>
+        </div>
+        <div id="nameGreeting" class="name-greeting hidden"></div>
+      </div>
+    </section>
+
+    <section class="exercises-section" id="exercises">
+      <div class="sec-head">
+        <h2>Choose Your Exercise 🎮</h2>
+        <p>Pick one and start having fun with English!</p>
+      </div>
+      <div class="ex-grid">
+        <a href="exercises/vocabulary.html" class="ex-card vocab-card">
+          <div class="card-shine"></div>
+          <div class="ex-num">01</div>
+          <div class="ex-emoji">🍎</div>
+          <h3>Word Match</h3>
+          <p>
+            Look at the picture and find the right English word. Learn new
+            vocabulary every day!
+          </p>
+          <div class="ex-meta">
+            <span class="tag">Vocabulary</span
+            ><span class="tag">20 rounds</span>
+          </div>
+          <div class="card-footer">
+            <span class="level lv1">⭐ Easy</span
+            ><span class="play-btn">Play →</span>
+          </div>
+        </a>
+
+        <a href="exercises/grammar.html" class="ex-card grammar-card">
+          <div class="card-shine"></div>
+          <div class="ex-num">02</div>
+          <div class="ex-emoji">✏️</div>
+          <h3>Fill the Blank</h3>
+          <p>
+            A sentence has a missing word — which one fits? Practice English
+            grammar by completing sentences!
+          </p>
+          <div class="ex-meta">
+            <span class="tag">Grammar</span><span class="tag">15 rounds</span>
+          </div>
+          <div class="card-footer">
+            <span class="level lv2">⭐⭐ Medium</span
+            ><span class="play-btn">Play →</span>
+          </div>
+        </a>
+
+        <a href="exercises/reading.html" class="ex-card reading-card">
+          <div class="card-shine"></div>
+          <div class="ex-num">03</div>
+          <div class="ex-emoji">📖</div>
+          <h3>Reading Stories</h3>
+          <p>
+            Read short fun stories about animals, food, and Pakistan! Answer
+            questions to check you understood!
+          </p>
+          <div class="ex-meta">
+            <span class="tag">Reading</span><span class="tag">With Quiz</span>
+          </div>
+          <div class="card-footer">
+            <span class="level lv2">⭐⭐ Medium</span
+            ><span class="play-btn">Play →</span>
+          </div>
+        </a>
+
+        <a href="exercises/spelling.html" class="ex-card spelling-card">
+          <div class="card-shine"></div>
+          <div class="ex-num">04</div>
+          <div class="ex-emoji">🔤</div>
+          <h3>Spell It Right!</h3>
+          <p>
+            Look at the picture and spell the word correctly! Type the letters
+            and earn bonus points!
+          </p>
+          <div class="ex-meta">
+            <span class="tag">Spelling</span><span class="tag">12 rounds</span>
+          </div>
+          <div class="card-footer">
+            <span class="level lv3">⭐⭐⭐ Challenge</span
+            ><span class="play-btn">Play →</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <section class="steps-section">
+      <div class="sec-head"><h2>How Does It Work? 🤔</h2></div>
+      <div class="steps-row">
+        <div class="step">
+          <div class="step-n">1</div>
+          <div class="step-ico">👤</div>
+          <h4>Enter Your Name</h4>
+          <p>Tell us your name so we can save your stars!</p>
+        </div>
+        <div class="step-arr">→</div>
+        <div class="step">
+          <div class="step-n">2</div>
+          <div class="step-ico">🎮</div>
+          <h4>Pick Exercise</h4>
+          <p>Choose from 4 fun English exercises!</p>
+        </div>
+        <div class="step-arr">→</div>
+        <div class="step">
+          <div class="step-n">3</div>
+          <div class="step-ico">⭐</div>
+          <h4>Earn Stars</h4>
+          <p>Answer correctly to collect stars and beat your score!</p>
+        </div>
+        <div class="step-arr">→</div>
+        <div class="step">
+          <div class="step-n">4</div>
+          <div class="step-ico">📊</div>
+          <h4>See Progress</h4>
+          <p>Check your Progress page to see how you improved!</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div class="logo" style="justify-content: center">🌟 EngLearn</div>
+      <p>
+        A digital English learning platform for primary school students in
+        Pakistan.
+      </p>
+      <p style="color: #999; font-size: 0.85rem; margin-top: 0.5rem">
+        Built as a university entrepreneurship project · Abdullah Abbasi
+      </p>
+    </footer>
+
+    <script>
+      function saveName() {
+        const n = document.getElementById("studentName").value.trim();
+        if (!n) {
+          alert("Please enter your name first!");
+          return;
+        }
+        localStorage.setItem("studentName", n);
+        const g = document.getElementById("nameGreeting");
+        g.innerHTML = `🎉 Hello, <strong>${n}</strong>! Ready to learn English? Pick an exercise below!`;
+        g.classList.remove("hidden");
+      }
+      window.onload = () => {
+        const n = localStorage.getItem("studentName");
+        if (n) {
+          document.getElementById("studentName").value = n;
+          const g = document.getElementById("nameGreeting");
+          g.innerHTML = `👋 Welcome back, <strong>${n}</strong>! Keep up the great work!`;
+          g.classList.remove("hidden");
+        }
+      };
+    </script>
+  </body>
+</html>

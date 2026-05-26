@@ -1,0 +1,3 @@
+id,student_name,exercise_type,score,correct,wrong,total,accuracy_pct,wpm,session_date
+69f2853e4f27f,"Abdullah",vocabulary,180,18,2,20,90,0,2026-04-30 00:25:02
+69f28676a1578,"Abdullah",vocabulary,160,16,4,20,80,0,2026-04-30 00:30:14

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spell It Right — EngLearn</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Baloo+2:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <style>
+    .letter-hint {
+      font-family:'Baloo 2',cursive; font-size:1rem; color:#999;
+      letter-spacing:6px; margin-bottom:1rem;
+    }
+    .letter-hint .revealed { color:var(--orange); font-weight:900; }
+    .hint-btn {
+      background:none; border:2px dashed var(--purple); border-radius:50px;
+      color:var(--purple); font-family:'Nunito',sans-serif; font-weight:700;
+      padding:0.4rem 1rem; cursor:pointer; font-size:0.9rem; transition:all 0.2s;
+    }
+    .hint-btn:hover { background:var(--purple); color:var(--white); }
+    .stars-row { font-size:1.5rem; letter-spacing:4px; margin-bottom:0.5rem; }
+  </style>
+</head>
+<body class="ex-page">
+  <div class="ex-page-header">
+    <a href="../index.html" class="back-link">← Back</a>
+    <span style="font-size:1.5rem">🔤</span>
+    <h1>Spell It Right!</h1>
+  </div>
+
+  <div class="ex-container">
+    <div class="score-row">
+      <div class="score-chip">⭐ Score: <span id="score">0</span></div>
+      <div class="score-chip">✅ Correct: <span id="correct">0</span></div>
+      <div class="score-chip">❌ Wrong: <span id="wrong">0</span></div>
+    </div>
+    <div class="progress-info">
+      <span>Word <span id="qNum">1</span> of 12</span>
+      <span id="pct">0%</span>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar" id="progBar" style="width:0%"></div></div>
+
+    <div class="ex-frame" id="exerciseFrame">
+      <div class="question-label">Look at the picture — spell the English word!</div>
+      <div class="stimulus" id="stimulus">🍎</div>
+      <div class="letter-hint" id="letterHint"></div>
+      <div class="stars-row" id="starsRow"></div>
+      <button class="hint-btn" onclick="showHint()" id="hintBtn">💡 Show a letter hint</button>
+      <br><br>
+      <input type="text" class="spell-input" id="spellInput" placeholder="TYPE HERE..."
+        maxlength="20" oninput="this.value=this.value.toUpperCase()"
+        onkeydown="if(event.key==='Enter')checkSpelling()">
+      <br>
+      <button class="btn-check" onclick="checkSpelling()">Check My Spelling ✓</button>
+      <div class="feedback-box" id="feedbackBox"></div>
+    </div>
+
+    <div class="result-screen" id="resultScreen">
+      <div class="result-emoji" id="resultEmoji">🏆</div>
+      <h2>Spelling Complete!</h2>
+      <div class="result-score" id="resultScore">0 / 12</div>
+      <p class="result-msg" id="resultMsg">Great spelling!</p>
+      <button class="btn-retry" onclick="startExercise()">Try Again 🔄</button>
+      <a href="../index.html" class="btn-home">🏠 Home</a>
+    </div>
+  </div>
+
+  <script>
+    const WORDS = [
+      { emoji:'🍎', word:'APPLE',   hint:'Fruit — red or green' },
+      { emoji:'🐱', word:'CAT',     hint:'A pet animal that says meow' },
+      { emoji:'📚', word:'BOOK',    hint:'You read this at school' },
+      { emoji:'☀️', word:'SUN',     hint:'It shines during the day' },
+      { emoji:'🌙', word:'MOON',    hint:'It shines at night' },
+      { emoji:'🐟', word:'FISH',    hint:'It swims in water' },
+      { emoji:'🏠', word:'HOUSE',   hint:'People live here' },
+      { emoji:'🌳', word:'TREE',    hint:'It has branches and leaves' },
+      { emoji:'🚗', word:'CAR',     hint:'You travel in this on roads' },
+      { emoji:'🎒', word:'BAG',     hint:'You carry this to school' },
+      { emoji:'✏️', word:'PENCIL',  hint:'You write with this' },
+      { emoji:'🍌', word:'BANANA',  hint:'Yellow fruit that monkeys love' },
+      { emoji:'🐄', word:'COW',     hint:'This animal gives us milk' },
+      { emoji:'📖', word:'READ',    hint:'What you do with a book' },
+      { emoji:'🌊', word:'WATER',   hint:'We drink this every day' },
+    ];
+
+    let questions=[], qi=0, score=0, correct=0, wrong=0, hintCount=0, answered=false;
+    const studentName = localStorage.getItem('studentName') || 'Student';
+    const sessionResults = [];
+
+    function shuffle(arr) { return [...arr].sort(()=>Math.random()-0.5); }
+
+    function startExercise() {
+      questions=shuffle(WORDS).slice(0,12);
+      qi=0; score=0; correct=0; wrong=0;
+      document.getElementById('resultScreen').classList.remove('active');
+      document.getElementById('exerciseFrame').style.display='block';
+      sessionResults.length=0;
+      renderQ();
+    }
+
+    function renderQ() {
+      answered=false; hintCount=0;
+      const q=questions[qi];
+      document.getElementById('qNum').textContent=qi+1;
+      document.getElementById('pct').textContent=Math.round(qi/questions.length*100)+'%';
+      document.getElementById('progBar').style.width=(qi/questions.length*100)+'%';
+      document.getElementById('score').textContent=score;
+      document.getElementById('correct').textContent=correct;
+      document.getElementById('wrong').textContent=wrong;
+      document.getElementById('stimulus').textContent=q.emoji;
+      document.getElementById('spellInput').value='';
+      document.getElementById('spellInput').disabled=false;
+      document.getElementById('feedbackBox').style.display='none';
+      document.getElementById('hintBtn').style.display='inline-block';
+      document.getElementById('starsRow').textContent='';
+      updateHintDisplay();
+      document.getElementById('spellInput').focus();
+    }
+
+    function updateHintDisplay() {
+      const q=questions[qi];
+      let display='';
+      for(let i=0;i<q.word.length;i++) {
+        if(i<hintCount) display+=`<span class="revealed">${q.word[i]}</span>`;
+        else display+='_';
+        if(i<q.word.length-1) display+=' ';
+      }
+      document.getElementById('letterHint').innerHTML=display;
+    }
+
+    function showHint() {
+      const q=questions[qi];
+      if(hintCount<Math.floor(q.word.length/2)) {
+        hintCount++;
+        updateHintDisplay();
+        if(hintCount>=Math.floor(q.word.length/2)) {
+          document.getElementById('hintBtn').style.display='none';
+        }
+      }
+    }
+
+    function checkSpelling() {
+      if(answered) return;
+      const q=questions[qi];
+      const input=document.getElementById('spellInput').value.trim().toUpperCase();
+      if(!input) { alert('Please type the word first!'); return; }
+      answered=true;
+      document.getElementById('spellInput').disabled=true;
+      document.getElementById('hintBtn').style.display='none';
+      const isCorrect=input===q.word;
+      const fb=document.getElementById('feedbackBox');
+
+      if(isCorrect) {
+        const pts=hintCount===0?15:(hintCount===1?10:5);
+        score+=pts; correct++;
+        fb.textContent=`✅ Correct! "${q.word}" — ${pts} points!${hintCount===0?' 🌟 No hints used — bonus points!':''}`;
+        fb.className='feedback-box correct'; fb.style.display='block';
+        document.getElementById('starsRow').textContent=pts===15?'⭐⭐⭐':pts===10?'⭐⭐':'⭐';
+      } else {
+        wrong++;
+        fb.textContent=`❌ Not quite! The correct spelling is "${q.word}". You typed "${input}"`;
+        fb.className='feedback-box wrong'; fb.style.display='block';
+      }
+
+      sessionResults.push({
+        exercise_type:'spelling', student_name:studentName,
+        question:q.emoji, correct_answer:q.word,
+        student_answer:input, is_correct:isCorrect?1:0, hints_used:hintCount
+      });
+      document.getElementById('score').textContent=score;
+      document.getElementById('correct').textContent=correct;
+      document.getElementById('wrong').textContent=wrong;
+
+      setTimeout(()=>{ qi++; if(qi<questions.length) renderQ(); else showResult(); }, 1800);
+    }
+
+    function showResult() {
+      document.getElementById('exerciseFrame').style.display='none';
+      document.getElementById('resultScreen').classList.add('active');
+      const pct=Math.round(correct/questions.length*100);
+      document.getElementById('resultScore').textContent=`${correct} / ${questions.length} words`;
+      let emoji='😊', msg='Good effort! Keep practicing your spelling!';
+      if(pct>=90){emoji='🏆';msg='Amazing spelling! You are a champion! 🌟';}
+      else if(pct>=70){emoji='😄';msg='Very good! Practice a few more words!';}
+      else if(pct>=50){emoji='🙂';msg='Good try! Read more and your spelling will improve!';}
+      document.getElementById('resultEmoji').textContent=emoji;
+      document.getElementById('resultMsg').textContent=msg;
+      saveResults();
+    }
+
+    async function saveResults() {
+      try {
+        await fetch('../api/save_results.php', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({
+            student_name:studentName, exercise_type:'spelling',
+            score, correct, wrong, total:questions.length,
+            accuracy:Math.round(correct/questions.length*100), trials:sessionResults
+          })
+        });
+      } catch(e){}
+    }
+
+    startExercise();
+  </script>
+</body>
+</html>
